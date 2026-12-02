@@ -29,9 +29,11 @@ fi
 ros2 service list || true # make sure ros2 daemon is running
 ros2 service list || true # make sure ros2 daemon is running
 
-stop_service="/stop"
-if [ "$(ros2 service list | grep "$stop_service$")" ]; then
-	ros2 service call "$stop_service" std_srvs/srv/Empty "{}"
+# Stop the base motors (mirte_base_control hardware interface). Use the name as
+# listed, so it also works when the robot runs in a namespace.
+base_enable_service=$(ros2 service list | grep -m1 "/mirte_base_control/set_enabled$")
+if [ -n "$base_enable_service" ]; then
+	ros2 service call "$base_enable_service" std_srvs/srv/SetBool "{ data: false }"
 fi
 
 if [ "$(ros2 service list | grep "$service$")" ] && [ "$REBOOT" = "false" ]; then
