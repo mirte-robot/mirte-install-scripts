@@ -68,7 +68,7 @@ else
 
 	# uploader when using uart (mirte pioneer pcb)
 	pip install -U "pip>=25" || true                                         # pico-py-serial-flash requires a newer version of pip, otherwise it'll be installed as UNKNOWN package
-	pip install git+https://github.com/arendjan/pico-py-serial-flash.git@cli # uart flashing utility when using the pcb
+	pip install git+https://github.com/mirte-robot/pico-py-serial-flash.git@main # uart flashing utility when using the pcb
 
 	# download last uf2 from telemetrix pico repo
 	cd $MIRTE_SRC_DIR/mirte-telemetrix4rpipico || exit 1

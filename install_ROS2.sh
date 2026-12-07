@@ -106,7 +106,7 @@ if [[ $branch == "develop" || $branch == "main" ]]; then
 	sudo apt update
 
 	cd /home/mirte/mirte_ws/src/ || exit 1
-	ignore=(mirte_telemetrix_cpp mirte_msgs mirte_teleop astra_camera astra_camera_msgs libuvc mirte_base_control mirte_master_arm_control mirte_control usb_cam teleop_twist_keyboard web_video_server rplidar_ros)
+	ignore=(mirte_telemetrix_cpp mirte_msgs mirte_teleop astra_camera astra_camera_msgs libuvc mirte_base_control mirte_arm_control usb_cam teleop_twist_keyboard web_video_server rplidar_ros)
 	packages=''
 	for i in "${ignore[@]}"; do
 		path=$(colcon list --packages-select $i -p)
@@ -177,6 +177,24 @@ fi
 
 # The service file starts mirte_ros, which reads the mirte_ros_type.sh file to determine which launch file to use.
 add_service mirte-ros.service
+
+# Status screen on the OLED while ROS does not use the MCU (from early in the
+# boot). Only on the Pioneer for now: the Master uses another port and no flip.
+if [[ $MIRTE_TYPE != "mirte-master" ]]; then
+	add_service mirte-oled-status.service
+fi
+
+# Tell the MCU when the computer is completely down, so the OLED shows its
+# last words (e.g. "You can switch off the robot now").
+sudo ln -sf $MIRTE_SRC_DIR/mirte-install-scripts/services/mirte_oled.shutdown /usr/lib/systemd/system-shutdown/mirte_oled.shutdown
+
+# At the start of a shutdown or reboot: show it on the OLED right away, stop
+# the motors, and switch the power off (robots with a power board).
+add_service mirte-shutdown.service
+# Shut down with a reason for the OLED (e.g. "Battery low"), kept in /run/mirte
+sudo ln -sf $MIRTE_SRC_DIR/mirte-install-scripts/mirte_poweroff.sh /usr/local/bin/mirte_poweroff
+sudo ln -sf $MIRTE_SRC_DIR/mirte-install-scripts/services/mirte.tmpfiles.conf /etc/tmpfiles.d/mirte.conf
+sudo systemd-tmpfiles --create /etc/tmpfiles.d/mirte.conf
 
 sudo usermod -a -G video mirte
 sudo adduser mirte dialout

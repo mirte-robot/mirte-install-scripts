@@ -1,0 +1,37 @@
+[Unit]
+Description=MIRTE OLED status screen while ROS does not use the MCU
+# The status screen (tmx_oled_tool in daemon mode) shows the status of the
+# robot (see mirte_telemetrix_cpp/scripts/default_screen.sh) until ROS takes
+# over the MCU, and again when ROS stops.
+#
+# Start as early as possible: only the filesystems and the serial port are
+# needed, not the network or other services (no default dependencies).
+DefaultDependencies=no
+After=local-fs.target systemd-udevd.service dev-ttyUSB0.device
+Wants=dev-ttyUSB0.device
+# Without the default dependencies, stop it at shutdown ourselves.
+Conflicts=shutdown.target
+Before=shutdown.target
+# Start before ROS, so at shutdown it stops after ROS and can leave the last
+# words on the OLED.
+Before=mirte-ros.service
+
+[Service]
+User=mirte
+# Sourcing the whole ROS setup would take up to 15 s at boot, so only what the
+# tool needs: its libraries, and the packages it looks up (ROS itself, and the
+# default screen script in mirte_telemetrix_cpp).
+Environment=LD_LIBRARY_PATH=/opt/ros/humble/lib
+Environment=AMENT_PREFIX_PATH=/home/mirte/mirte_ws/install/mirte_telemetrix_cpp:/opt/ros/humble
+# Leave the bootloader if the Pico is stuck in it (see the script). "-": start
+# the daemon anyway when this fails.
+ExecStartPre=-/usr/bin/python3 /usr/local/src/mirte/mirte-install-scripts/pico_start_firmware.py /dev/ttyUSB0
+# -c: the OLED settings (connector or pins, flip, default_screen_script and
+# its update time) come from the same config as ROS uses (see
+# mirte_bringup/launch/minimal.launch.py).
+ExecStart=/home/mirte/mirte_ws/install/mirte_telemetrix_cpp/lib/mirte_telemetrix_cpp/tmx_oled_tool -p /dev/ttyUSB0 -c /home/mirte/mirte_ws/install/mirte_bringup/share/mirte_bringup/config/telemetrix/mirte_user_config.yaml
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

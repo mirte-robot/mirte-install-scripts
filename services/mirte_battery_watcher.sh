@@ -43,7 +43,7 @@ while ! systemctl list-jobs | grep -q -E 'shutdown.target.*start' && ! $STOP; do
 		elif (($(echo "$percentage <= 0.1" | bc -l))); then
 			wall "Battery is low, shutting down in 2min"
 			date >>/home/mirte/.shutdown_battery
-			sudo shutdown +2
+			mirte_poweroff --reason "Battery low" +2
 			STOP=true
 		fi
 	fi
@@ -78,7 +78,7 @@ while ! systemctl list-jobs | grep -q -E 'shutdown.target.*start' && ! $STOP; do
 		wall "shutting down"
 		WARN_LVL=3
 		date >>/home/mirte/.shutdown_power
-		sudo shutdown now
+		mirte_poweroff --reason "No battery info"
 		STOP=true
 	fi
 	sleep 10

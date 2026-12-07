@@ -29,6 +29,13 @@ if [[ $COMMAND == upload* ]] && [[ $ROS_RUNNING == "1" ]]; then # test for any u
 	sudo service mirte-ros stop || /bin/true
 	STOPPED_ROS=true
 fi
+# The OLED status daemon would take the port while uploading, stop it as well
+# and always start it again afterwards (also when the upload failed).
+if [[ $COMMAND == upload* ]] && systemctl -q is-active mirte-oled-status; then
+	echo "STOPPING OLED STATUS"
+	sudo service mirte-oled-status stop || /bin/true
+	trap 'sudo service mirte-oled-status start' EXIT
+fi
 cd $MIRTE_SRC_DIR/$PROJECT || exit 1
 
 buildpico() {
@@ -43,13 +50,49 @@ buildpico() {
 	make
 }
 
+# Shown on the OLED (below the logo) while the MCU is updated, at most 29
+# characters, \n is a new line.
+MCU_UPDATE_TEXT="Updating MCU\nDon't switch off"
+
+# Send reset_to_bootloader (message id 0x26) to the port, with the text for
+# the OLED (older firmware ignores the text).
+send_bootloader_reset() {
+	local text
+	text=$(printf '%b' "$MCU_UPDATE_TEXT")
+	local length=$((${#text} + 1)) # message length: message id + text
+	printf "$(printf '\\%03o' $length)\046%s" "$text" >"$1"
+}
+
+# True if the Telemetrix firmware runs on the port: it answers a firmware
+# version request (message id 0x05) with a firmware report (3, 0x05, ...).
+# Asks 3 times: right after a reset (e.g. ROS just stopped) the firmware needs
+# about 2 seconds before it answers.
+firmware_answers() {
+	local answer try
+	stty -F "$1" 115200 raw -echo
+	for try in 1 2 3; do
+		exec 3<"$1" # listen before asking
+		printf '\001\005' >"$1"
+		# cat passes on what it reads right away (head would lose it when stopped)
+		answer=$(timeout 1 cat <&3 | od -An -tx1 | tr -d ' \n')
+		exec 3<&-
+		[[ $answer == *0305* ]] && return 0
+	done
+	return 1
+}
+
 upload_pico_uart() {
 	for port in /dev/serial/by-id/*; do # these are only the usb serial ports, not all the other uart ports.
 		port=$(realpath $port)
-		# send reboot command
-		stty 115200 -F $port
-		echo -ne '\x01\x26' >$port # 1 byte message, message id 0x26==reset_to_bootloader
-		sleep 3
+		# Reboot into the bootloader, only when the firmware runs: the bootloader
+		# itself would get out of step from these bytes (e.g. after a failed
+		# upload, when the Pico is still in the bootloader).
+		if firmware_answers $port; then
+			send_bootloader_reset $port
+			sleep 3
+		else
+			echo "No answer from the firmware on $port, the Pico may already be in its bootloader"
+		fi
 		# try to upload
 		ERR=false
 		pico_py_serial_flasher $port $PICO_BUILD_LOCATION.elf || ERR=true
