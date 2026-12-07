@@ -90,7 +90,10 @@ function check_connection {
 			sleep 1
 		done
 		echo "Got IP: $(hostname -I)"
-		$MIRTE_SRC_DIR/mirte-install-scripts/blink.sh "$(hostname -I)" &
+		# Blink only the first IPv4 address: blink.sh can only blink digits and
+		# dots (not the other addresses, or IPv6 with its colons)
+		first_ipv4=$(hostname -I | tr ' ' '\n' | grep -m 1 -E '^[0-9]+(\.[0-9]+){3}$')
+		$MIRTE_SRC_DIR/mirte-install-scripts/blink.sh "$first_ipv4" &
 		start_avahi
 	else
 		printf 'No connection found, starting AP with wifi connect\n'
