@@ -43,13 +43,36 @@ buildpico() {
 	make
 }
 
+# True if the Telemetrix firmware runs on the port: it answers a firmware
+# version request (message id 0x05) with a firmware report (3, 0x05, ...).
+# Asks 3 times: right after a reset (e.g. ROS just stopped) the firmware needs
+# about 2 seconds before it answers.
+firmware_answers() {
+	local answer try
+	stty -F "$1" 115200 raw -echo
+	for try in 1 2 3; do
+		exec 3<"$1" # listen before asking
+		printf '\001\005' >"$1"
+		# cat passes on what it reads right away (head would lose it when stopped)
+		answer=$(timeout 1 cat <&3 | od -An -tx1 | tr -d ' \n')
+		exec 3<&-
+		[[ $answer == *0305* ]] && return 0
+	done
+	return 1
+}
+
 upload_pico_uart() {
 	for port in /dev/serial/by-id/*; do # these are only the usb serial ports, not all the other uart ports.
 		port=$(realpath $port)
-		# send reboot command
-		stty 115200 -F $port
-		echo -ne '\x01\x26' >$port # 1 byte message, message id 0x26==reset_to_bootloader
-		sleep 3
+		# Reboot into the bootloader, only when the firmware runs: the bootloader
+		# itself would get out of step from these bytes (e.g. after a failed
+		# upload, when the Pico is still in the bootloader).
+		if firmware_answers $port; then
+			echo -ne '\x01\x26' >$port # 1 byte message, message id 0x26==reset_to_bootloader
+			sleep 3
+		else
+			echo "No answer from the firmware on $port, the Pico may already be in its bootloader"
+		fi
 		# try to upload
 		ERR=false
 		pico_py_serial_flasher $port $PICO_BUILD_LOCATION.elf || ERR=true
