@@ -169,6 +169,30 @@ sudo systemctl stop mirte-ros || /bin/true
 sudo systemctl start mirte-ros
 sudo systemctl enable mirte-ros
 
+# Status screen on the OLED while ROS does not use the MCU (from early in the
+# boot). Only on the Pioneer for now: the Master uses another port and no flip.
+if [[ $MIRTE_TYPE != "mirte-master" ]]; then
+	sudo rm -f /lib/systemd/system/mirte-oled-status.service
+	sudo ln -s $MIRTE_SRC_DIR/mirte-install-scripts/services/mirte-oled-status.service /lib/systemd/system/
+	sudo systemctl daemon-reload
+	sudo systemctl enable mirte-oled-status.service
+fi
+
+# Tell the MCU when the computer is completely down, so the OLED shows its
+# last words (e.g. "You can switch off the robot now").
+sudo ln -sf $MIRTE_SRC_DIR/mirte-install-scripts/services/mirte_oled.shutdown /usr/lib/systemd/system-shutdown/mirte_oled.shutdown
+
+# At the start of a shutdown or reboot: show it on the OLED right away, stop
+# the motors, and switch the power off (robots with a power board).
+sudo rm -f /lib/systemd/system/mirte-shutdown.service
+sudo ln -s $MIRTE_SRC_DIR/mirte-install-scripts/services/mirte-shutdown.service /lib/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now mirte-shutdown.service
+# Shut down with a reason for the OLED (e.g. "Battery low"), kept in /run/mirte
+sudo ln -sf $MIRTE_SRC_DIR/mirte-install-scripts/mirte_poweroff.sh /usr/local/bin/mirte_poweroff
+sudo ln -sf $MIRTE_SRC_DIR/mirte-install-scripts/services/mirte.tmpfiles.conf /etc/tmpfiles.d/mirte.conf
+sudo systemd-tmpfiles --create /etc/tmpfiles.d/mirte.conf
+
 sudo usermod -a -G video mirte
 sudo adduser mirte dialout
 

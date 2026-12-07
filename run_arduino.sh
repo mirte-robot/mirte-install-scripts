@@ -29,6 +29,13 @@ if [[ $COMMAND == upload* ]] && [[ $ROS_RUNNING == "1" ]]; then # test for any u
 	sudo service mirte-ros stop || /bin/true
 	STOPPED_ROS=true
 fi
+# The OLED status daemon would take the port while uploading, stop it as well
+# and always start it again afterwards (also when the upload failed).
+if [[ $COMMAND == upload* ]] && systemctl -q is-active mirte-oled-status; then
+	echo "STOPPING OLED STATUS"
+	sudo service mirte-oled-status stop || /bin/true
+	trap 'sudo service mirte-oled-status start' EXIT
+fi
 cd $MIRTE_SRC_DIR/$PROJECT || exit 1
 
 buildpico() {
@@ -41,6 +48,19 @@ buildpico() {
 	mkdir -p build && cd build
 	cmake .. -DCMAKE_BUILD_TYPE=Debug
 	make
+}
+
+# Shown on the OLED (below the logo) while the MCU is updated, at most 29
+# characters, \n is a new line.
+MCU_UPDATE_TEXT="Updating MCU\nDon't switch off"
+
+# Send reset_to_bootloader (message id 0x26) to the port, with the text for
+# the OLED (older firmware ignores the text).
+send_bootloader_reset() {
+	local text
+	text=$(printf '%b' "$MCU_UPDATE_TEXT")
+	local length=$((${#text} + 1)) # message length: message id + text
+	printf "$(printf '\\%03o' $length)\046%s" "$text" >"$1"
 }
 
 # True if the Telemetrix firmware runs on the port: it answers a firmware
@@ -68,7 +88,7 @@ upload_pico_uart() {
 		# itself would get out of step from these bytes (e.g. after a failed
 		# upload, when the Pico is still in the bootloader).
 		if firmware_answers $port; then
-			echo -ne '\x01\x26' >$port # 1 byte message, message id 0x26==reset_to_bootloader
+			send_bootloader_reset $port
 			sleep 3
 		else
 			echo "No answer from the firmware on $port, the Pico may already be in its bootloader"

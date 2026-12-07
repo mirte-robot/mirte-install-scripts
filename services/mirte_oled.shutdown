@@ -1,0 +1,17 @@
+#!/bin/sh
+# Tell the MCU that the computer is completely down.
+#
+# systemd runs the programs in /usr/lib/systemd/system-shutdown/ as the very
+# last step of a shutdown or reboot, after all services have stopped. This one
+# sends RESET_BOARD (telemetrix: length 1, command 18) to the MCU, which then
+# shows the final stage of the OLED "last words", e.g. "You can switch off the
+# robot now" (see mirte_telemetrix_cpp/scripts/default_screen.sh).
+# $1 is poweroff, reboot, halt or kexec.
+
+# Only the port of the MCU: the program that last connected to it (ROS or the
+# OLED status daemon) wrote it here. Other serial devices (e.g. a lidar) get
+# nothing.
+port=$(cat /run/mirte/mcu_port 2>/dev/null)
+[ -c "$port" ] || exit 0
+stty -F "$port" 115200 raw -echo 2>/dev/null || exit 0
+printf '\001\022' >"$port"

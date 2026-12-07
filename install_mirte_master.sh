@@ -35,7 +35,6 @@ function add_service() {
 }
 
 add_service mirte-battery-watcher.service # check that battery is not empty and shutdown if it is
-add_service mirte-shutdown.service        # show a message on the screen when shutting down and trigger a shutdown of the robot
 add_service mirte-usb-switch.service      # turn on/off depth cam usb port.
 
 # create a gpio group and add mirte to it. This is needed to access the gpio ports, otherwise only sudo is allowed.
