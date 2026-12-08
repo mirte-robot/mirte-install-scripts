@@ -159,7 +159,9 @@ add_rc "# Enable Zenoh and multirobot in .mirte_settings.sh"
 
 add_rc "source /home/mirte/mirte_ws/install/setup.bash" "# sourced later on"
 
-# By default the ROS communication should only be localhost.
+# By default the ROS communication should only be localhost (on every robot
+# type), so robots in the same network do not interfere. See the MIRTE
+# documentation (ROS2 communication) for the other setups.
 add_mirte_settings "export ROS_LOCALHOST_ONLY=1"
 
 # shellcheck source=/dev/null
@@ -167,7 +169,6 @@ source /home/mirte/mirte_ws/install/setup.bash
 
 # Add systemd service to start ROS nodes
 if [[ $MIRTE_TYPE == "mirte-master" ]]; then # master version should start a different launch file
-	add_mirte_settings "export ROS_LOCALHOST_ONLY=0"
 	# write mirte type to file, so that the mirte_ros service can read it and start the correct launch file
 	cat <<EOF >$MIRTE_SRC_DIR/mirte-install-scripts/services/mirte_ros_type.sh
 export MIRTE_TYPE=mirte-master
