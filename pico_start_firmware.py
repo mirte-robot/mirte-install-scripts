@@ -17,17 +17,31 @@ When another program uses the port (e.g. ROS, when the status daemon is
 restarted while ROS runs), the firmware runs anyway: then the port is left
 alone, as even opening and closing it can reset the Pico.
 
-Usage: pico_start_firmware.py [PORT]   (default /dev/ttyUSB0)
-Exit code 0 when the firmware answers (or the port is in use), 1 otherwise.
+Only the Pico on the MIRTE PCB has this serial bootloader: it is connected
+through a CH340 USB-serial chip. A Pico on USB (e.g. on the MIRTE Master) is
+flashed over USB instead, so without a CH340 there is nothing to do, and other
+serial devices (e.g. a lidar) are left alone.
+
+Usage: pico_start_firmware.py [PORT]   (default: the port of the CH340)
+Exit code 0 when the firmware answers (or the port is in use, or there is no
+CH340), 1 otherwise.
 """
 import struct
 import sys
 import time
 
 import serial
+from serial.tools import list_ports
 
 FIRMWARE_BAUD = 115200
 BOOTLOADER_BAUD = 921600
+CH340 = (0x1A86, 0x7523)  # USB vendor and product id
+
+
+def find_ch340():
+    """The port of the first CH340, or None."""
+    ports = sorted(p.device for p in list_ports.comports() if (p.vid, p.pid) == CH340)
+    return ports[0] if ports else None
 
 
 def read_for(conn, seconds, done):
@@ -73,7 +87,10 @@ def start_firmware_from_bootloader(port):
 
 
 def main():
-    port = sys.argv[1] if len(sys.argv) > 1 else "/dev/ttyUSB0"
+    port = sys.argv[1] if len(sys.argv) > 1 else find_ch340()
+    if port is None:
+        print("No CH340 (MIRTE PCB), so no serial bootloader: nothing to do")
+        return 0
     try:
         answers = firmware_answers(port, tries=1)
     except serial.SerialException as e:

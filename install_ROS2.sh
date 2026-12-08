@@ -179,10 +179,8 @@ fi
 add_service mirte-ros.service
 
 # Status screen on the OLED while ROS does not use the MCU (from early in the
-# boot). Only on the Pioneer for now: the Master uses another port and no flip.
-if [[ $MIRTE_TYPE != "mirte-master" ]]; then
-	add_service mirte-oled-status.service
-fi
+# boot).
+add_service mirte-oled-status.service
 
 # Tell the MCU when the computer is completely down, so the OLED shows its
 # last words (e.g. "You can switch off the robot now").
