@@ -12,7 +12,12 @@ Restart=always
 RestartSec=5s
 User=mirte
 ExecStart=/usr/local/src/mirte/mirte-install-scripts/services/mirte_ros.sh
-TimeoutStopSec=5s
+TimeoutStopSec=10s
+# At a stop, only signal ros2 launch (the main process, see mirte_ros.sh), as
+# with Ctrl+C: it stops the nodes neatly. Only what still runs after
+# TimeoutStopSec is killed.
+KillMode=mixed
+KillSignal=SIGINT
 #Need to be done due to bug https://github.com/RobotWebTools/rosbridge_suite/issues/1024
 
 [Install]

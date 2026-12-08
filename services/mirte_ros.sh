@@ -29,4 +29,7 @@ if [ "$MIRTE_FASTDDS" = "true" ]; then
 	ros2 daemon stop
 	ros2 daemon start
 fi
-ros2 launch mirte_bringup $LAUNCH_FILE.launch.py
+# exec: ros2 launch becomes the main process of mirte-ros.service, so at a stop
+# only it gets the signal from systemd, and it stops the nodes neatly (they
+# can then still e.g. leave their last words on the OLED, see the service).
+exec ros2 launch mirte_bringup $LAUNCH_FILE.launch.py
