@@ -156,6 +156,8 @@ add_mirte_settings "export MIRTE_USE_MULTIROBOT=false" # TODO: use this in the l
 add_mirte_settings "export ROS_LOG_DIR=/tmp/ros"
 add_rc "source /home/mirte/.mirte_settings.sh"
 add_rc "# Enable Zenoh and multirobot in .mirte_settings.sh"
+# The battery percentage in front of the prompt (only bash)
+add_rc "source $MIRTE_SRC_DIR/mirte-install-scripts/mirte_prompt.sh" "# The battery percentage in the prompt: only for bash (mirte_prompt.sh)"
 
 add_rc "source /home/mirte/mirte_ws/install/setup.bash" "# sourced later on"
 
