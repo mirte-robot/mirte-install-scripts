@@ -19,7 +19,6 @@ cd build
 cmake ..
 make -j
 
-add_service mirte-battery-watcher.service # check that battery is not empty and shutdown if it is
 add_service mirte-usb-switch.service      # turn on/off depth cam usb port.
 
 # create a gpio group and add mirte to it. This is needed to access the gpio ports, otherwise only sudo is allowed.

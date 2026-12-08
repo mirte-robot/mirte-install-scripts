@@ -1,0 +1,15 @@
+[Unit]
+Description=MIRTE power check: shut down when the button is held or the battery is low
+# Decides from what the power watcher (in ROS or in the OLED status daemon)
+# writes in /run/mirte/power, see mirte_power_check.sh. Does nothing on robots
+# without a power watcher in their config.
+After=local-fs.target systemd-tmpfiles-setup.service
+
+[Service]
+User=mirte
+ExecStart=/usr/local/src/mirte/mirte-install-scripts/services/mirte_power_check.sh
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

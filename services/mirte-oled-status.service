@@ -15,6 +15,10 @@ Before=shutdown.target
 # Start before ROS, so at shutdown it stops after ROS and can leave the last
 # words on the OLED.
 Before=mirte-ros.service
+# And at shutdown, stop it only after mirte_shutdown.sh has said whether it is
+# a poweroff: when ROS does not run, the daemon has to start the countdown of
+# the shutdown relay (see power_watcher.hpp in mirte_telemetrix_cpp).
+Before=mirte-shutdown.service
 
 [Service]
 User=mirte

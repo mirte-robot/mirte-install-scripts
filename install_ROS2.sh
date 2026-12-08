@@ -189,6 +189,9 @@ sudo ln -sf $MIRTE_SRC_DIR/mirte-install-scripts/services/mirte_oled.shutdown /u
 # At the start of a shutdown or reboot: show it on the OLED right away, stop
 # the motors, and switch the power off (robots with a power board).
 add_service mirte-shutdown.service
+# Shut down when the shutdown button is held or the battery is low (robots
+# with a power watcher in their config, e.g. the MIRTE Master).
+add_service mirte-power-check.service
 # Shut down with a reason for the OLED (e.g. "Battery low"), kept in /run/mirte
 sudo ln -sf $MIRTE_SRC_DIR/mirte-install-scripts/mirte_poweroff.sh /usr/local/bin/mirte_poweroff
 sudo ln -sf $MIRTE_SRC_DIR/mirte-install-scripts/services/mirte.tmpfiles.conf /etc/tmpfiles.d/mirte.conf
