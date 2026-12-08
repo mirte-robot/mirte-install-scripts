@@ -73,7 +73,10 @@ shut_down() {
 	exit 0
 }
 
-started=$(now)
+# The time of the last measurement that we saw: at boot, the start of this
+# script. Not reset when the file has none for a moment (e.g. ROS and the OLED
+# status daemon hand the power watcher over to each other).
+last_data=$(now)
 low_since=""
 warning_since=""
 low_warned_at=""
@@ -121,7 +124,8 @@ while true; do
 	fi
 
 	# 4. No measurement (since boot, or since the last one)
-	age=$(calc "int($time - ${MIRTE_UPDATED:-$started})")
+	[ -n "$MIRTE_UPDATED" ] && last_data=$MIRTE_UPDATED
+	age=$(calc "int($time - $last_data)")
 	if [ "$age" -ge $NO_DATA_SHUTDOWN ]; then
 		shut_down "No battery info"
 	elif [ "$age" -ge $NO_DATA_WARN_2 ] && [ $warned -lt 2 ]; then
