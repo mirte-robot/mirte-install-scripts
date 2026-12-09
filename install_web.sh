@@ -45,21 +45,24 @@ sudo apt install -y strace
 sudo apt install xxd
 
 # Install nginx (as reverse proxy to all services)
-sudo apt install -y nginx libnginx-mod-http-auth-pam
+# python3-pamela and python3-itsdangerous are used by the login service (mirte_auth)
+sudo apt install -y nginx python3-pamela python3-itsdangerous
 sudo cp $MIRTE_SRC_DIR/mirte-install-scripts/nginx.conf /etc/nginx/sites-available/mirte.conf
 sudo cp $MIRTE_SRC_DIR/mirte-install-scripts/nginx_login.conf /etc/nginx/nginx_login.conf
+sudo cp $MIRTE_SRC_DIR/mirte-install-scripts/nginx_auth.conf /etc/nginx/nginx_auth.conf
 sudo ln /etc/nginx/sites-available/mirte.conf /etc/nginx/sites-enabled/
 sudo rm /etc/nginx/sites-enabled/default # otherwise this will catch :80 by default
 
-# give nginx access to the passwords file for login
-sudo usermod -aG shadow www-data
-
-sudo cp $MIRTE_SRC_DIR/mirte-install-scripts/sites/401.html /var/www/html/
+# Login and password pages. (Old files from before mirte-auth are removed.)
+sudo rm -rf /var/www/html/401.html /var/www/html/password /var/www/html/login
+sudo cp -r $MIRTE_SRC_DIR/mirte-install-scripts/sites/login /var/www/html/
 sudo cp -r $MIRTE_SRC_DIR/mirte-install-scripts/sites/password /var/www/html/
 
 # Add systemd service
 add_service mirte-web-interface.service
-add_service mirte-password-change.service
+sudo systemctl disable --now mirte-password-change.service || true # replaced by mirte-auth
+sudo rm -f /lib/systemd/system/mirte-password-change.service
+add_service mirte-auth.service
 
 # install zerotier for better ros2 networking. User will need to manually join the network
 curl -s https://install.zerotier.com | sudo bash

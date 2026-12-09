@@ -1,0 +1,14 @@
+[Unit]
+Description=MIRTE login and password change HTTP service (used by nginx)
+After=network.target
+
+[Service]
+Type=simple
+# Runs as root: checking the password with PAM needs /etc/shadow, and
+# locked/expired user accounts cannot be accessed with su.
+User=root
+ExecStart=/usr/bin/python3 /usr/local/src/mirte/mirte-install-scripts/mirte_auth/mirte_auth.py
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

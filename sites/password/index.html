@@ -129,7 +129,7 @@
 
 
             event.preventDefault();
-            // request /change_password with old password and new password
+            // ask mirte-auth (mirte_auth/mirte_auth.py) to change the password
             fetch('/password/update', {
                 method: 'POST',
                 headers: {
@@ -137,11 +137,18 @@
                 },
                 body: JSON.stringify({ old_password: oldPassword, new_password: newPassword })
             })
-            .then(response => response.json())
+            .then(response => {
+                if (response.status === 429) {
+                    return { ok: false, msg: 'Too many attempts. Wait a minute and try again.' };
+                }
+                return response.json();
+            })
             .then(data => {
                 console.log(data);
                 if (data.ok) {
-                    alert('Password changed successfully. Your wifi password will also be changed to the new password after a reboot.');
+                    alert('Password changed successfully. Your wifi password will also be changed to the new password after a reboot. Log in with your new password.');
+                    location.href = '/login/';
+                    return;
                 } else {
                     if(data.msg.includes("(return code: 1)")) {
                         alert('Error changing password: old password is probably incorrect.');

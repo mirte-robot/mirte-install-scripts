@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MIRTE Login</title>
+    <!-- Served by nginx when you are not logged in (see nginx_auth.conf).
+         Talks to mirte-auth (mirte_auth/mirte_auth.py) via POST /auth/login. -->
+    <style>
+        body {
+            width: 35em;
+            max-width: 95%;
+            margin: 0 auto;
+            font-family: Tahoma, Verdana, Arial, sans-serif;
+        }
+        .container {
+            max-width: 400px;
+            margin: 40px auto 0 auto;
+            padding: 20px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        }
+        h1 {
+            text-align: center;
+        }
+        form {
+            display: flex;
+            flex-direction: column;
+        }
+        label {
+            margin-bottom: 5px;
+        }
+        input {
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+        .password-field {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 15px;
+        }
+        .password-field input {
+            flex: 1;
+        }
+        button, .submit-button {
+            padding: 10px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        button:hover, .submit-button:hover {
+            background-color: #45a049;
+        }
+        .toggle-password {
+            padding: 8px;
+            background-color: #777;
+        }
+        .toggle-password:hover {
+            background-color: #666;
+        }
+        #message {
+            min-height: 1.2em;
+            color: #c0392b;
+        }
+        p {
+            font-size: 0.9em;
+            color: #555;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>MIRTE Login</h1>
+        <form>
+            <label for="username">Username:</label>
+            <div class="password-field">
+                <input type="text" id="username" name="username" value="mirte" autocomplete="username" readonly>
+            </div>
+            <label for="password">Password:</label>
+            <div class="password-field">
+                <input type="password" id="password" name="password" autocomplete="current-password" required autofocus>
+                <button type="button" class="toggle-password" data-target="password">Show</button>
+            </div>
+            <input type="submit" class="submit-button" value="Log in">
+        </form>
+        <p id="message"></p>
+        <p>Log in with the mirte password. You stay logged in for 7 days in this browser.<br>
+            Still using the default password? Then first <a href="/password/">change your password</a>.
+        </p>
+    </div>
+    <script>
+        // Page to return to after logging in. nginx adds it as ?next=<url>.
+        // Everything after "?next=" is used (the url itself may contain '&').
+        // Only urls on this robot are allowed.
+        function nextUrl() {
+            const prefix = '?next=';
+            if (!location.search.startsWith(prefix)) {
+                return '/';
+            }
+            try {
+                const next = new URL(location.search.substring(prefix.length), location.href);
+                if (next.hostname === location.hostname) {
+                    return next.href;
+                }
+            } catch (e) {
+                // invalid url: fall through
+            }
+            return '/';
+        }
+
+        const message = document.getElementById('message');
+        const submitButton = document.querySelector('.submit-button');
+
+        function showMessage(html) {
+            message.innerHTML = html;
+            submitButton.value = 'Log in';
+            submitButton.disabled = false;
+        }
+
+        document.querySelector('form').addEventListener('submit', function(event) {
+            event.preventDefault();
+            submitButton.value = 'Logging in...';
+            submitButton.disabled = true;
+            message.textContent = '';
+
+            fetch('/auth/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ password: document.getElementById('password').value })
+            })
+            .then(response => {
+                if (response.status === 429) {
+                    throw new Error('too-many');
+                }
+                return response.json();
+            })
+            .then(data => {
+                if (data.ok) {
+                    location.href = nextUrl();
+                } else if (data.expired) {
+                    showMessage('This is still the default password. <a href="/password/">Change your password</a> first.');
+                } else {
+                    showMessage(data.msg);
+                }
+            })
+            .catch(error => {
+                if (error.message === 'too-many') {
+                    showMessage('Too many login attempts. Wait a minute and try again.');
+                } else {
+                    console.error('Error:', error);
+                    showMessage('Could not reach the login service on the robot.');
+                }
+            });
+        });
+
+        document.querySelectorAll('.toggle-password').forEach(function(button) {
+            button.addEventListener('click', function() {
+                const input = document.getElementById(button.dataset.target);
+                const isHidden = input.type === 'password';
+                input.type = isHidden ? 'text' : 'password';
+                button.textContent = isHidden ? 'Hide' : 'Show';
+            });
+        });
+    </script>
+</body>
+</html>
