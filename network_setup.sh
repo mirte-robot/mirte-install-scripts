@@ -141,41 +141,8 @@ function file_empty() {
 
 sudo ln -s /run/systemd/resolve/resolv.conf /etc/resolv.conf || true
 
-# Create unique SSID
-# This must be run every time on boot, since it should
-# be generated on first boot (so not when generating
-# the image in network_setup.sh)
-USE_MAC=true
-if ! ip addr show "wlan0" | grep -q ether; then
-	USE_MAC=false
-	echo "No MAC address found, using random ID"
-fi
-if $USE_MAC; then # when using mac for hostname.
-	mac=$(ip addr show "wlan0" | awk '/ether/{print $2}')
-	UNIQUE_ID=$(echo -n $mac | tr -cd "1-9A-Fa-f" | tail -c 6) # last 6 characters of mac address, without colons or 0s
-	MIRTE_SSID="Mirte-$(echo ${UNIQUE_ID^^})"
-	echo "Generated SSID: $MIRTE_SSID"
-	# add to check: || [[ "$(cat /etc/hostname)" != "$MIRTE_SSID" ]]
-else
-	# When no MAC address is found, a random ID is generated
-	# This should be changed to a unique ID
-	UNIQUE_ID=$(tr -cd "1-9A-F" </dev/urandom | head -c 6)
-	MIRTE_SSID=Mirte-$(echo ${UNIQUE_ID^^})
-fi
-
-# Set the SSID if it has not been set before OR
-# override when it should be teh MAC, except
-# when the user has set it manually (ie. everything
-# not starting with Mirte-, followed by 6 hex.
-if [ ! -f /etc/ssid ] || [[ $(cat /etc/hostname) == "Mirte-XXXXXX" ]] || ($USE_MAC && [[ "$(cat /etc/hostname)" =~ ^Mirte-[1-9A-F]{6}$ ]]); then
-	sudo bash -c 'echo '$MIRTE_SSID' > /etc/hostname'
-	sudo ln -s /etc/hostname /etc/ssid
-	# And add them to the hosts file
-	sudo bash -c 'echo 127.0.0.1 '$MIRTE_SSID' >> /etc/hosts'
-	sudo bash -c 'echo "127.0.0.1 mirte" >> /etc/hosts'
-	# Not needed anymore once we first generate the SSID and then start the network
-	sudo bash -c 'echo "127.0.0.1 Mirte-XXXXXX" >> /etc/hosts'
-fi
+# The name of the robot (and of its access point) is set early in the boot by
+# services/mirte_hostname.sh (mirte-hostname.service).
 
 check_ssh_host_keys
 

@@ -36,6 +36,8 @@ if [[ "$MY_ARCH" != "x86_64" ]]; then
 fi
 # Added systemd service to account for fix: https://askubuntu.com/questions/472794/hostapd-error-nl80211-could-not-configure-driver-mode
 add_service mirte-ap.service
+# The name of the robot, from the MAC address of the WiFi, early in the boot
+add_service mirte-hostname.service
 
 # Added systemd service to check on boot error for OPi
 add_service mirte-wifi-watchdog.service

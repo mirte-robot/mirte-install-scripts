@@ -1,0 +1,17 @@
+[Unit]
+Description=MIRTE name (Mirte-XXXXXX from the WiFi MAC address)
+# Run as soon as wlan0 exists (systemd's device unit for it), see
+# mirte_hostname.sh. Without WiFi, this runs when waiting for wlan0 times out,
+# and gives a random name.
+Wants=sys-subsystem-net-devices-wlan0.device
+After=sys-subsystem-net-devices-wlan0.device
+# The access point uses the name
+Before=mirte-ap.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=true
+ExecStart=/usr/local/src/mirte/mirte-install-scripts/services/mirte_hostname.sh
+
+[Install]
+WantedBy=multi-user.target

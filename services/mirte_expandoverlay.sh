@@ -30,4 +30,9 @@ EOF
 sudo resize2fs "$DISK_AND_PART"
 
 touch /home/mirte/.overlay_expanded # create file to indicate that overlay is expanded, this is stored on the overlay
-sudo reboot now
+# Reboot with the reason on the OLED (see mirte_poweroff.sh)
+if command -v mirte_poweroff >/dev/null; then
+	mirte_poweroff --reboot --reason "SD card resized"
+else
+	sudo reboot now
+fi
