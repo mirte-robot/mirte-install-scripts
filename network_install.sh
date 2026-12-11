@@ -92,6 +92,22 @@ sudo update-initramfs -u
 # Disable armbian-led-state
 sudo systemctl disable armbian-led-state || /bin/true
 
+# Orange Pi 3B: keep the WiFi working when the SD card moves to another board.
+# The v1.1 board has a Unisoc WiFi/BT chip. Its WiFi driver (sprdwl_ng) is only
+# loaded by Armbian's orangepi3b-sprd-bluetooth service. On a board without
+# that chip (v2.1) the service disables itself for good, so after a first boot
+# on a v2.1 board a v1.1 board never gets wlan0. With this condition systemd
+# checks the chip at every boot and skips the service on v2.1 instead.
+if [[ ${type:=""} == "mirte_orangepi3b" ]]; then
+	sudo mkdir -p /etc/systemd/system/orangepi3b-sprd-bluetooth.service.d
+	sudo bash -c 'cat <<EOT > /etc/systemd/system/orangepi3b-sprd-bluetooth.service.d/mirte.conf
+[Unit]
+# Only boards with the Unisoc chip (v1.1) have this device tree node.
+ConditionPathExists=/proc/device-tree/sprd-mtty
+EOT'
+	sudo systemctl enable orangepi3b-sprd-bluetooth.service || /bin/true
+fi
+
 # set some network settings to have ROS2 working better https://autowarefoundation.github.io/autoware-documentation/main/installation/additional-settings-for-developers/network-configuration/dds-settings/#tune-system-wide-network-settings
 cat <<EOF >>/etc/sysctl.d/10-cyclone-max.conf
 # Increase the maximum receive buffer size for network packets
