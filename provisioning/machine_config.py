@@ -9,6 +9,7 @@ from machine_config_mods import ap as machine_config_ap
 from machine_config_mods import copy_image as machine_config_copy_image
 from machine_config_mods import cleanup_overlay as machine_config_cleanup_overlay
 from machine_config_mods import shell as machine_config_shell
+from machine_config_mods import timezone as machine_config_timezone
 
 needs_mount = True
 
@@ -63,6 +64,7 @@ class MachineConfig(provisioning_module.ProvisionModule):
             self.ap_config.access_points(configuration)
         if "shell" in configuration:
             machine_config_shell.set_shell(configuration)
+        machine_config_timezone.set_timezone(configuration, prev_configuration)
         self.set_passwords(configuration, prev_configuration)
         # machine_config_copy_image.install_system(configuration=configuration)
         self.set_mirte_type(configuration=configuration)

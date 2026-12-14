@@ -36,3 +36,8 @@ remove_access_points: # list of regexes to match ssids to remove, needs to match
 
 
 shell: bash # or zsh
+
+# Timezone of the robot, for example Europe/Amsterdam (all names: timedatectl list-timezones).
+# If empty, the timezone is not changed. Only applied when changed here, so a timezone
+# set by hand on the robot (sudo timedatectl set-timezone ...) is kept.
+timezone: 

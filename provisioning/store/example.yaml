@@ -21,3 +21,4 @@ remove_access_points: # list of regexes to match ssids to remove, needs to match
 #  - "Mirte-.*"
 
 shell: bash # or zsh
+timezone: Europe/Amsterdam # empty = leave unchanged
