@@ -10,6 +10,7 @@ from machine_config_mods import copy_image as machine_config_copy_image
 from machine_config_mods import cleanup_overlay as machine_config_cleanup_overlay
 from machine_config_mods import shell as machine_config_shell
 from machine_config_mods import timezone as machine_config_timezone
+from machine_config_mods import ros as machine_config_ros
 
 needs_mount = True
 
@@ -65,6 +66,7 @@ class MachineConfig(provisioning_module.ProvisionModule):
         if "shell" in configuration:
             machine_config_shell.set_shell(configuration)
         machine_config_timezone.set_timezone(configuration, prev_configuration)
+        machine_config_ros.set_ros(configuration)
         self.set_passwords(configuration, prev_configuration)
         # machine_config_copy_image.install_system(configuration=configuration)
         self.set_mirte_type(configuration=configuration)

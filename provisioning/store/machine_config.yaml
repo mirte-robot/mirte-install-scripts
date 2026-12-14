@@ -41,3 +41,10 @@ shell: bash # or zsh
 # If empty, the timezone is not changed. Only applied when changed here, so a timezone
 # set by hand on the robot (sudo timedatectl set-timezone ...) is kept.
 timezone: 
+
+# ROS settings
+ros:
+  # Empty: ROS only works on the robot itself (ROS_LOCALHOST_ONLY=1).
+  # A number from 0 to 101: ROS is visible on the network with this ROS_DOMAIN_ID
+  # (ROS_LOCALHOST_ONLY=0). Give each robot in the same network its own number.
+  domain_id: 
