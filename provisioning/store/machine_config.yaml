@@ -48,3 +48,15 @@ ros:
   # A number from 0 to 101: ROS is visible on the network with this ROS_DOMAIN_ID
   # (ROS_LOCALHOST_ONLY=0). Give each robot in the same network its own number.
   domain_id: 
+
+# Your own shell script, run as root after all settings above (see scripts/example.sh).
+# Its output is written to logs/<script name>.log on this partition.
+script:
+  # Path on this partition, for example scripts/setup.sh. Empty: no script.
+  file: 
+  # When to run it: once (only until it succeeded once), on_change (when the
+  # script changed) or every_boot. A script that fails (exit code not 0) is
+  # tried again at the next boot.
+  run: on_change
+  # true: wait until the internet can be reached before running the script.
+  needs_internet: false

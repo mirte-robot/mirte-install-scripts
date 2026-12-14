@@ -24,3 +24,7 @@ shell: bash # or zsh
 timezone: Europe/Amsterdam # empty = leave unchanged
 ros:
   domain_id: 42 # empty = localhost only
+script:
+  file: scripts/setup.sh # empty = no script
+  run: on_change # once | on_change | every_boot
+  needs_internet: true

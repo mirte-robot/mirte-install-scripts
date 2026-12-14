@@ -15,8 +15,15 @@ import robot_config
 import machine_config
 import ssh
 import mounter
+import custom_script
 
-module_types = [robot_config.RobotConfig, machine_config.MachineConfig, ssh.SSHConfig]
+# The custom script goes last, so it can change anything the others did.
+module_types = [
+    robot_config.RobotConfig,
+    machine_config.MachineConfig,
+    ssh.SSHConfig,
+    custom_script.ScriptConfig,
+]
 modules = []
 
 

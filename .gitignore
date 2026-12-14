@@ -3,3 +3,5 @@ ui/
 *.uf2
 ev3-usb.sh
 .vscode/
+# written by the provisioning service on the robot
+provisioning/store/script_state.yaml
