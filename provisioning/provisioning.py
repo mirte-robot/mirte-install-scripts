@@ -16,9 +16,12 @@ import machine_config
 import ssh
 import mounter
 import custom_script
+import zip_bundle
 
-# The custom script goes last, so it can change anything the others did.
+# A zip goes first, as it can bring the files for all other modules. The
+# custom script goes last, so it can change anything the others did.
 module_types = [
+    zip_bundle.ZipBundle,
     robot_config.RobotConfig,
     machine_config.MachineConfig,
     ssh.SSHConfig,
