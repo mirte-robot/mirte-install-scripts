@@ -1,6 +1,6 @@
 # this should contain all the settings, to check for changes.
 
-hostname: Mirte-XXXXXX
+hostname: robot1 # empty = Mirte-XXXXXX from the MAC address
 access_points:
   - ssid: "smartfridge"
     password: "kaasblokje"

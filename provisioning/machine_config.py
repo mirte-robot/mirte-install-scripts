@@ -4,7 +4,9 @@ import os
 from deepdiff import DeepDiff
 import nmcli
 import asyncio
+import socket
 import provisioning_module
+from machine_config_mods import hostname as machine_config_hostname
 from machine_config_mods import ap as machine_config_ap
 from machine_config_mods import copy_image as machine_config_copy_image
 from machine_config_mods import cleanup_overlay as machine_config_cleanup_overlay
@@ -30,7 +32,6 @@ print(prev_config_file)
 class MachineConfig(provisioning_module.ProvisionModule):
 
     needs_mount = True
-    hostname = "Mirte-XXXXX"
 
     def start(self, mount_point, loop):
         self.stopped = False
@@ -39,18 +40,6 @@ class MachineConfig(provisioning_module.ProvisionModule):
             print("No machine_config configuration, stopping config provisioning")
             # copy store/machine_config.yaml to /mnt/mirte/machine_config.yaml
             subprocess.run(["cp", prev_config_file, self.config_file], check=True)
-            # self.write_back_configuration({}, self.config_file)
-            # return
-        # use hostnamectl to set new hostname
-        self.hostname = subprocess.run(
-            ["hostnamectl", "hostname"], check=True, capture_output=True
-        )
-        print(self.hostname)
-        self.hostname = self.hostname.stdout.decode().strip()
-        print(f"Current hostname: {self.hostname}")
-        # with open("/etc/hostname", "r") as file:
-        #     old_name = file.readlines()[0].strip()
-        #     self.hostname = old_name
         with open(self.config_file, "r") as file:
             configuration = yaml.safe_load(file)
         with open(prev_config_file, "r") as file:
@@ -58,8 +47,12 @@ class MachineConfig(provisioning_module.ProvisionModule):
                 file
             )  # this file should have all the configuration options
         configuration = {**prev_configuration, **configuration}
-        if "hostname" in configuration:
-            self.set_hostname(configuration["hostname"], prev_configuration["hostname"])
+        machine_config_hostname.set_hostname(
+            configuration, prev_configuration, self.config_file, mount_point
+        )
+        # the access points need the name, to recognise the robot's own hotspot
+        self.hostname = socket.gethostname()
+        print(f"Current hostname: {self.hostname}")
         if "access_points" in configuration:
             self.ap_config = machine_config_ap.machine_config_ap(self.hostname, loop)
             self.ap_config.access_points(configuration)
@@ -75,7 +68,6 @@ class MachineConfig(provisioning_module.ProvisionModule):
             configuration, self.overwrite_main_config
         )
         # todo: if usb is installed with bootable and img, nuke first part of this disk and reboot
-        self.write_back_configuration(configuration, self.config_file)
         self.store_prev_config(configuration, prev_config_file)
 
     def start_cleanup_overlay(self, configuration):
@@ -89,39 +81,6 @@ class MachineConfig(provisioning_module.ProvisionModule):
     def stop(self):
         if hasattr(self, "ap_config"):
             self.ap_config.stop()
-
-    def set_hostname(self, new_hostname, curr_set_hostname):
-
-        if new_hostname == curr_set_hostname:
-            return
-        with open("/etc/hostname", "r") as file:
-            old_name = file.readlines()[0].strip()
-            self.hostname = old_name
-            if new_hostname == old_name:
-                return
-        print(f"Renaming from {old_name} to {new_hostname}")
-        out = subprocess.run(
-            ["hostnamectl", "set-hostname", new_hostname],
-            check=True,
-            capture_output=True,
-        )
-        print(out.stdout.decode())
-        # add new hostname to /etc/hosts, replacing old hostname
-        with open("/etc/hosts", "r") as file:
-            lines = file.readlines()
-        new_lines = []
-        overwritten = False
-        for line in lines:
-            if line.endswith(f" {old_name}\n"):
-                new_lines.append(line.replace(f" {old_name}\n", f" {new_hostname}\n"))
-                overwritten = True
-            else:
-                new_lines.append(line)
-        if not overwritten:
-            new_lines.append(f"127.0.0.1 {new_hostname}\n")
-        with open("/etc/hosts", "w") as file:
-            file.writelines(new_lines)
-        self.hostname = new_hostname
 
     def set_passwords(self, curr_config, prev_config):
         if "password" in curr_config:
@@ -187,15 +146,6 @@ class MachineConfig(provisioning_module.ProvisionModule):
         #         new_lines.append(line)
         # with open(config_file, "w") as file:
         #     file.writelines(new_lines)
-
-    def write_back_configuration(self, configuration, config_file):
-        # read back in the hostname file, if not set in this run, then the user can know the hostname after a first boot
-        with open("/etc/hostname", "r") as file:
-            current_name = file.readlines()[0].strip()
-        # if XXXXX, then network setup did not set the hostname yet
-        if current_name != "Mirte-XXXXXX":
-            configuration["hostname"] = current_name
-        self.overwrite_main_config(configuration, config_file, "hostname")
 
     def store_prev_config(self, configuration, prev_config_file):
         config_text = yaml.dump(configuration)

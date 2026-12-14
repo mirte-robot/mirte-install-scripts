@@ -1,9 +1,9 @@
-import datetime
 import os
 import shutil
 import subprocess
 
 import provisioning_module
+from partition_log import log
 
 # Provisioning files in one zip: put any .zip file in the root of the MIRTE
 # partition (for example a teacher's zip with machine_config.yaml, scripts/
@@ -84,11 +84,3 @@ def apply_zip(mount_point, name):
     message = f"extracted and removed {name}: " + ", ".join(sorted(files))
     print(message)
     log(mount_point, message)
-
-
-def log(mount_point, message):
-    log_dir = os.path.join(mount_point, "logs")
-    os.makedirs(log_dir, exist_ok=True)
-    now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    with open(os.path.join(log_dir, "provisioning.log"), "a") as file:
-        file.write(f"{now} {message}\n")

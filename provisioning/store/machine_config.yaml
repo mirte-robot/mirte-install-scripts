@@ -1,6 +1,10 @@
 
-# Current or new hostname of the machine
-hostname: Mirte-XXXXXX
+# Name of the robot, also the name of its WiFi hotspot (letters, digits and -).
+# Empty: Mirte-XXXXXX from the WiFi MAC address, so the name belongs to the
+# robot, also when you move this SD card to another robot. A name set here is
+# used on every robot this SD card is in. Changes are logged in
+# logs/provisioning.log; the hotspot uses a new name after a reboot.
+hostname:
 
 # access point to connect to. If not found, hotspot will be enabled. If found, hotspot will be disabled.
 access_points:
