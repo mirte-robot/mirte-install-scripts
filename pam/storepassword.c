@@ -29,30 +29,28 @@ void savePassword(char *username, char *passwd) {
   }
   int new_passwd_i = 0;
   for (int i = 0; i < strlen(passwd); i++) {
-    if (isalpha(passwd[i]) || isdigit(passwd[i]) || passwd[i] == '-' ||
+    // unsigned char: isalpha/isdigit are undefined for negative values (bytes
+    // of non-ASCII characters)
+    if (isalpha((unsigned char)passwd[i]) ||
+        isdigit((unsigned char)passwd[i]) || passwd[i] == '-' ||
         passwd[i] == '_') {
       new_passwd[new_passwd_i] = passwd[i];
       new_passwd_i++;
     }
   }
   new_passwd[new_passwd_i] = '\0';
-  if (new_passwd_i < 8) {
-    printf(RED "Mirte:\t" RESET "Password is too short, not storing "
-               "password for Wi-Fi.\n");
-    free(new_passwd);
-    return;
-  }
-  printf(GRN
-         "Mirte:\t" RESET "The new password for \"%s\" is \"%s\".\n" GRN
-         "Mirte:\t" RESET "The password will be updated for the webpages.\n" GRN
-         "Mirte:\t" RESET "The Wi-Fi password will be updated at next boot!\n",
-         username, passwd);
-  if (strlen(new_passwd) != strlen(passwd)) {
+  // Never print the password itself: this output can end up in logs (for
+  // example of the provisioning service or the web interface).
+  printf(GRN "Mirte:\t" RESET
+             "The password for \"%s\" is also used for the webpages.\n",
+         username);
+  // The Wi-Fi hotspot (WPA) needs 8 to 63 characters; only use the password
+  // for it as it is, not a changed version the user does not know.
+  if (new_passwd_i != strlen(passwd) || new_passwd_i < 8 || new_passwd_i > 63) {
     printf(RED "Mirte:\t" RESET
-               "Original password contained non-ASCII characters, they are "
-               "removed from the Wi-Fi password.\n" RED "Mirte:\t" RESET
-               "New Wi-Fi password is \"%s\".\n",
-           new_passwd);
+               "For the Wi-Fi hotspot the password should be 8 to 63 "
+               "characters, only letters, digits, - and _:\n" RED
+               "Mirte:\t" RESET "the hotspot keeps its old password.\n");
     free(new_passwd);
     return;
   }
@@ -60,11 +58,20 @@ void savePassword(char *username, char *passwd) {
     printf(RED "Mirte:\t" RESET
                "Mirte home directory does not exist, not storing "
                "password for Wi-Fi.\n");
+    free(new_passwd);
     return;
   }
   FILE *file = fopen(wifi_filename, "w");
+  if (file == NULL) {
+    printf(RED "Mirte:\t" RESET "Could not store the Wi-Fi password.\n");
+    free(new_passwd);
+    return;
+  }
   fprintf(file, "%s", new_passwd);
   fclose(file);
+  free(new_passwd);
+  printf(GRN "Mirte:\t" RESET
+             "The Wi-Fi hotspot uses the new password after the next boot.\n");
 }
 
 int checkDirectory() {
