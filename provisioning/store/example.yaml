@@ -4,8 +4,7 @@ hostname: robot1 # empty = Mirte-XXXXXX from the MAC address
 access_points:
   - ssid: "smartfridge"
     password: "kaasblokje"
-password: ""
-type: # mirte or mirte_master
+password: my_robot_password # only while still mirte_mirte, removed after use
 install: emmc # or sd, nvme
 remove_overlay_partition: true # remove from target device
 remove_settings_partition: true # remove from target device
@@ -15,7 +14,7 @@ remove_os_from_sd: false # only for emmc installs, remove os from sdcard
 cleanup_overlay: false
 
 disable_hotspot: true
-root_password: "mirte_mirte"
+root_password_hash: # output of: openssl passwd -6
 remove_access_points: # list of regexes to match ssids to remove, needs to match completely(no ^ or $ needed), for example:
 #   - "Mirte-.*"
 #  - "Mirte-.*"

@@ -12,26 +12,24 @@ access_points:
   #   password: "kaasblokje"
 disable_hotspot: false
 
-# set a fresh password for mirte user, if empty, the default password will be used
-# will only update if changed, not when password is changed thru other means, like passwd command
-# after reboot, this will also be hotspot password
-# needs to be at least 8 characters long, otherwise it will be ignored
-password: ""
-
-
-# Type of mirte, will be used to change $MIRTE_SRC_DIR/mirte-install-scripts/services/mirte-ros.service
-# to start the correct ros2 launch file
-
-# mirte or mirte_master
-type: 
+# Password of the mirte user, also the password of the WiFi hotspot (after a
+# reboot): 8 to 63 characters, only letters, digits, - and _.
+# Only set while the robot still has the default password (mirte_mirte), so a
+# robot of which someone chose a password cannot be taken over by changing
+# this file. After use it is removed from this file, and it is never logged.
+# Empty: the password is not changed.
+password:
 
 # should the overlay(settings) need to be cleaned up
 # all settings, except for the things in the MIRTE partition will be removed
 cleanup_overlay: false
 
-# root password, if empty, the default password will be used, usually not needed to be changed
-# can be an already encrypted password, or a plain text password
-root_password: # "mirte_mirte" or "mdp_mirte_master" by default
+# Hash of a root password (never the password itself), usually not needed:
+# without it, root has no password and cannot log in (use sudo).
+# Make the hash with: openssl passwd -6   (Git Bash on Windows, macOS, Linux)
+# Only set while root has no password yet and the mirte user still has the
+# default password (mirte_mirte), removed after use.
+root_password_hash:
 
 # list of access points to remove
 remove_access_points: # list of regexes to match ssids to remove, needs to match completely(no ^ or $ needed), for example:

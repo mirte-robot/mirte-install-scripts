@@ -11,7 +11,10 @@ sudo chown mirte:mirte /home/mirte/workdir
 sudo ./install_pam.sh # setup pam before changing the password for the mirte user.
 
 echo "mirte:mirte_mirte" | sudo chpasswd
-echo "root:mirte_mirte" | sudo chpasswd
+# No root password: root cannot log in, use sudo. A root password can be set
+# with root_password_hash in machine_config.yaml (provisioning). '!' replaces
+# the whole password, so no root password of the base image stays behind.
+sudo usermod -p '!' root
 
 sudo mkdir -p $MIRTE_SRC_DIR
 sudo chown mirte:mirte $MIRTE_SRC_DIR

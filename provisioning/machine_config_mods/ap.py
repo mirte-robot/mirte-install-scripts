@@ -2,6 +2,8 @@ import nmcli
 import asyncio
 import re
 
+from redact import redact
+
 
 class machine_config_ap:
 
@@ -12,7 +14,7 @@ class machine_config_ap:
         self.hotspot_counter = 0
 
     def access_points(self, configuration):
-        print(configuration)
+        print(redact(configuration))
         self.remove_aps(configuration)
         try:
             if (
@@ -24,7 +26,7 @@ class machine_config_ap:
                 configuration["access_points"] = []
             else:
                 for ap in configuration["access_points"]:
-                    print(ap)
+                    print(redact(ap))
             self.loop.create_task(self.ap_loop(configuration))
 
         except Exception as e:
@@ -92,11 +94,11 @@ class machine_config_ap:
         nmcli.device.wifi_rescan()  # rescan for wifi networks
         aps = list(map(lambda ap: ap.ssid, aps))
         print(f"Available access points: {aps}")
-        print(f"Known access points: {configuration['access_points']}")
+        print(f"Known access points: {redact(configuration['access_points'])}")
 
         # known_aps = list(map(lambda ap: ap.ssid, ))
         def known_ap_filter(known_ap):
-            print(f"knownap {known_ap}")
+            print(f"knownap {redact(known_ap)}")
             # known_ap = configuration["access_points"][known_ap]
             print(
                 f"Checking if known ap {known_ap['ssid']} is in available aps and configuration access points"
@@ -109,13 +111,13 @@ class machine_config_ap:
         existing_known_aps = list(
             filter(known_ap_filter, configuration["access_points"])
         )
-        print(f"Existing known access points: {existing_known_aps}")
+        print(f"Existing known access points: {redact(existing_known_aps)}")
         # keep ordering of known aps
         if len(existing_known_aps) > 0:
             for i, ap in enumerate(existing_known_aps):
-                print(ap)
+                print(redact(ap))
                 print(
-                    f"Trying to connect to known ap {ap['ssid']} with password {ap['password']}"
+                    f"Trying to connect to known ap {ap['ssid']}"
                 )
                 try:
                     out = nmcli.device.wifi_connect(ap["ssid"], ap["password"])
@@ -123,7 +125,8 @@ class machine_config_ap:
                     self.hotspot_counter = 0
                     return
                 except Exception as e:
-                    print(f"Error connecting to {ap}: {e}")
+                    error = str(e).replace(str(ap["password"]), "***")
+                    print(f"Error connecting to {ap['ssid']}: {error}")
                     print("Trying next known ap if available")
             # ap = existing_known_aps[0]
             # print(f"connecting to {ap}")

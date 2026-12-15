@@ -7,6 +7,8 @@ import asyncio
 import socket
 import provisioning_module
 from machine_config_mods import hostname as machine_config_hostname
+from machine_config_mods import passwords as machine_config_passwords
+from redact import redact
 from machine_config_mods import ap as machine_config_ap
 from machine_config_mods import copy_image as machine_config_copy_image
 from machine_config_mods import cleanup_overlay as machine_config_cleanup_overlay
@@ -46,7 +48,10 @@ class MachineConfig(provisioning_module.ProvisionModule):
             prev_configuration = yaml.safe_load(
                 file
             )  # this file should have all the configuration options
-        configuration = {**prev_configuration, **configuration}
+        # passwords only from the SD card itself, never from the store
+        sd_configuration = configuration or {}
+        configuration = {**prev_configuration, **sd_configuration}
+        print(redact(configuration))
         machine_config_hostname.set_hostname(
             configuration, prev_configuration, self.config_file, mount_point
         )
@@ -60,7 +65,9 @@ class MachineConfig(provisioning_module.ProvisionModule):
             machine_config_shell.set_shell(configuration)
         machine_config_timezone.set_timezone(configuration, prev_configuration)
         machine_config_ros.set_ros(configuration)
-        self.set_passwords(configuration, prev_configuration)
+        machine_config_passwords.set_passwords(
+            sd_configuration, self.config_file, mount_point
+        )
         # machine_config_copy_image.install_system(configuration=configuration)
         self.set_mirte_type(configuration=configuration)
         self.start_cleanup_overlay(configuration=configuration)
@@ -81,50 +88,6 @@ class MachineConfig(provisioning_module.ProvisionModule):
     def stop(self):
         if hasattr(self, "ap_config"):
             self.ap_config.stop()
-
-    def set_passwords(self, curr_config, prev_config):
-        if "password" in curr_config:
-            self.set_password(curr_config["password"], prev_config["password"])
-        if "root_password" in curr_config:
-            self.set_root_password(
-                curr_config["root_password"], prev_config["root_password"]
-            )
-
-    def set_root_password(self, new_password, prev_set_password):
-        # todo
-        # usermod --password $(echo MY_NEW_PASSWORD | openssl passwd -1 -stdin) USERNAME
-        if new_password == prev_set_password:
-            # No need to update it and possibly the user edited it already by using the passwd command
-            return
-        # if password starts with dollar sign, then it is already encrypted, so do not encrypt it again, just set it
-        if new_password.startswith("$"):
-            print(f"Setting root password to already encrypted password")
-            o = os.system(f"sudo usermod --password '{new_password}' root")
-            print(o)
-            return
-        print(f'Changing root password to "{new_password}"')
-        command = f'echo "root:{new_password}" | sudo chpasswd'
-        o = os.system(command)
-        print(o)
-        print("Root password changed.")
-        pass
-
-    def set_password(self, new_password, prev_set_password):
-        if new_password == prev_set_password:
-            # No need to update it and possibly the user edited it already by using the passwd command
-            return
-        if (
-            len(new_password) < 8
-        ):  # when changing as the mirte user, there are some checks, when changing as root, no checks
-            print(
-                "Password should be at least 8 characters long, skipping password change"
-            )
-            return
-        print(f'Changing password to "{new_password}"')
-        o = subprocess.run(
-            f"echo 'mirte:{new_password}' | sudo chpasswd", shell=True, check=True
-        )
-        print(o)
 
     def overwrite_main_config(self, configuration, config_file, overwrite_key):
 
@@ -148,9 +111,18 @@ class MachineConfig(provisioning_module.ProvisionModule):
         #     file.writelines(new_lines)
 
     def store_prev_config(self, configuration, prev_config_file):
+        # no passwords in the store (they are only used once), and only its
+        # owner (the mirte user, as it is in the git repository) and root can
+        # read it: the WiFi passwords of access_points are in it
+        configuration = {
+            key: value
+            for key, value in configuration.items()
+            if key not in ["password", "root_password_hash"]
+        }
         config_text = yaml.dump(configuration)
         with open(prev_config_file, "w") as file:
             file.writelines(config_text)
+        os.chmod(prev_config_file, 0o600)
 
     def set_mirte_type(self, configuration):
         if "type" not in configuration:

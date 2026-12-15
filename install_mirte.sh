@@ -83,10 +83,6 @@ pip3 install numpy
 
 # if building for mirte-master:
 if [[ $MIRTE_TYPE == "mirte-master" ]]; then
-
-	# set default password for root to ...
-	sudo sed -i '/^root:/d' /etc/shadow
-	echo 'root:$6$iPpuScKGQTiuJk9r$cBXX/s.8UBp0bvrshHRhw/tHcmU3.beHBfCyJgP8Qhjx2CEO5.dyyvKips6loYQocSTgS/qEYxPrOQd/.qVi70:19793:0:99999:7:::' | sudo tee -a /etc/shadow
 	# Install Mirte Master
 	cd $MIRTE_SRC_DIR/mirte-install-scripts || exit 1
 	./install_mirte_master.sh
