@@ -17,6 +17,9 @@ systemctl disable hostapd
 # Install networkmanager (not installed by Raspberry)
 
 sudo apt install -y network-manager
+# Without this service (disabled on Armbian) network-online.target is reached
+# right away, without waiting for the network (see mirte-ros.service).
+sudo systemctl enable NetworkManager-wait-online.service
 
 # Install wifi-connect
 MY_ARCH=$(arch)

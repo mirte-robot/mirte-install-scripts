@@ -2,6 +2,9 @@
 Description=Mirte ROS
 After=network.target
 After=ssh.service
+# After= is only the order: Wants= makes systemd really wait for the network
+# (with NetworkManager-wait-online, enabled in network_install.sh).
+Wants=network-online.target
 After=network-online.target
 
 StartLimitIntervalSec=500
