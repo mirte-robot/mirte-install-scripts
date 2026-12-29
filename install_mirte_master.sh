@@ -37,5 +37,7 @@ source /opt/ros/humble/setup.bash
 rosdep install -y --from-paths src/ --ignore-src --rosdistro humble
 colcon build --symlink-install --cmake-args -DCMAKE_BUILD_TYPE=Release
 
-# Install bluetooth for bluetooth controller.
-sudo apt install bluez bluetooth
+# Install bluetooth for bluetooth controller. bluez-tools: bt-agent accepts
+# the pairing of a controller by itself (see scripts/pair_8bitdo.sh on the
+# MIRTE partition).
+sudo apt install bluez bluetooth bluez-tools

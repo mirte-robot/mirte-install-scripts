@@ -14,6 +14,9 @@
 #   4. there is no measurement for 15 minutes: something is wrong (ROS and the
 #      OLED status daemon do not run, or wrong pins in the config), so for
 #      safety. Warns after 5 and 10 minutes.
+# And run your own button script (button_script in machine_config.yaml, see
+# mirte_button_script.sh) when the shutdown button is pressed BUTTON_PRESSES
+# times within BUTTON_PRESSES_WITHIN seconds.
 # The limits come from the power_watcher in the robot config (the yaml),
 # through POWER_FILE. The shutdown goes through mirte_poweroff, so the OLED
 # shows the reason; at a shutdown the power watcher lets the MCU switch the
@@ -24,6 +27,11 @@ NO_DATA_WARN=300     # seconds: first warning
 NO_DATA_WARN_2=600   # seconds: second warning
 NO_DATA_SHUTDOWN=900 # seconds: shut down
 LOW_WARN_EVERY=300   # seconds: battery low warning
+BUTTON_PRESSES=3          # presses that run the button script
+BUTTON_PRESSES_WITHIN=3   # seconds, from the first to the last press
+BUTTON_SCRIPT_CONFIG=/etc/mirte/button_script # written by provisioning
+BUTTON_SCRIPT_UNIT=mirte-button-script
+BUTTON_SCRIPT=$(dirname "$(realpath "$0")")/mirte_button_script.sh
 
 # Robots without a power watcher (INA226) in the config: nothing to check.
 source "$(dirname "$0")/mirte_robot_config.sh"
@@ -42,11 +50,13 @@ read_power_file() {
 	POWER_SUPPLY_CAPACITY=""
 	MIRTE_UPDATED=""
 	MIRTE_BUTTON_PRESSED_SINCE=""
+	MIRTE_BUTTON_PRESSES=""
 	[ -f "$POWER_FILE" ] || return
 	# Read only the known keys (the file is not run as a script)
 	while IFS='=' read -r key value; do
 		case $key in
 		POWER_SUPPLY_CAPACITY | MIRTE_UPDATED | MIRTE_BUTTON_PRESSED_SINCE | \
+			MIRTE_BUTTON_PRESSES | \
 			MIRTE_BUTTON_TIME | MIRTE_LOW_TIME | MIRTE_SHUTDOWN_PERCENTAGE | \
 			MIRTE_WARNING_PERCENTAGE)
 			printf -v "$key" '%s' "$value"
@@ -73,6 +83,21 @@ shut_down() {
 	exit 0
 }
 
+# Run the button script as root, in its own unit, so this script goes on
+# (e.g. a shutdown while the script runs still works)
+run_button_script() {
+	if [ ! -f "$BUTTON_SCRIPT_CONFIG" ]; then
+		echo "Button pressed $BUTTON_PRESSES times, but there is no button script (button_script in machine_config.yaml)"
+		return
+	fi
+	if systemctl is-active --quiet "$BUTTON_SCRIPT_UNIT"; then
+		echo "Button pressed $BUTTON_PRESSES times, but the button script still runs"
+		return
+	fi
+	echo "Button pressed $BUTTON_PRESSES times: running the button script"
+	sudo systemd-run --unit="$BUTTON_SCRIPT_UNIT" --collect --quiet "$BUTTON_SCRIPT"
+}
+
 # The time of the last measurement that we saw: at boot, the start of this
 # script. Not reset when the file has none for a moment (e.g. ROS and the OLED
 # status daemon hand the power watcher over to each other).
@@ -81,6 +106,9 @@ low_since=""
 warning_since=""
 low_warned_at=""
 warned=0
+# The last press that ran the button script: presses from before this script
+# started do not count
+handled_press=$(now)
 while true; do
 	# Already shutting down (e.g. by the user): nothing more to decide
 	[ -e /run/mirte/shutting_down ] && exit 0
@@ -96,6 +124,19 @@ while true; do
 			shut_down # a normal shutdown: no reason on the OLED
 		fi
 		wait_time=$left # exactly when the time is up (or when released)
+	fi
+
+	# 1b. The button pressed BUTTON_PRESSES times quickly: the button script.
+	# MIRTE_BUTTON_PRESSES has the start of the last presses, oldest first.
+	IFS=, read -r -a presses <<<"$MIRTE_BUTTON_PRESSES"
+	if [ ${#presses[@]} -ge $BUTTON_PRESSES ]; then
+		first=${presses[-$BUTTON_PRESSES]}
+		last=${presses[-1]}
+		if less_than "$handled_press" "$first" &&
+			! less_than "$BUTTON_PRESSES_WITHIN" "$(calc "$last - $first")"; then
+			handled_press=$last
+			run_button_script
+		fi
 	fi
 
 	# 2. Battery low, for a while

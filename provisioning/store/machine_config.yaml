@@ -62,3 +62,13 @@ script:
   run: on_change
   # true: wait until the internet can be reached before running the script.
   needs_internet: false
+
+# Your own shell script, run as root when the shutdown button is pressed 3 times
+# within 3 seconds (only robots with a shutdown button, e.g. the MIRTE Master).
+# For example scripts/pair_8bitdo.sh: pairs an 8BitDo controller over Bluetooth
+# and switches the teleop on (drive the robot and its arm with the controller).
+# Its output is written to logs/<script name>.log on this partition, and the
+# OLED shows whether it runs, is done or failed.
+button_script:
+  # Path on this partition, for example scripts/pair_8bitdo.sh. Empty: no script.
+  file: 

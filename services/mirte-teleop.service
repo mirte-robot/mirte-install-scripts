@@ -1,0 +1,21 @@
+[Unit]
+Description=MIRTE teleop: drive the robot (and its arm) with a game controller
+# Not on by default: switched on by e.g. the button script pair_8bitdo.sh
+# (MIRTE partition, scripts/), or by hand:
+#   sudo systemctl enable --now mirte-teleop     on, also at every boot
+#   sudo systemctl disable --now mirte-teleop    off
+# Which launch file it starts: see mirte_teleop.sh.
+After=mirte-ros.service mirte-master-ros.service
+
+[Service]
+Restart=always
+RestartSec=5s
+User=mirte
+ExecStart=/usr/local/src/mirte/mirte-install-scripts/services/mirte_teleop.sh
+TimeoutStopSec=10s
+# As mirte-ros.service: at a stop, only signal ros2 launch (Ctrl+C)
+KillMode=mixed
+KillSignal=SIGINT
+
+[Install]
+WantedBy=multi-user.target

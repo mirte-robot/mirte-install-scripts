@@ -16,6 +16,7 @@ import machine_config
 import ssh
 import mounter
 import custom_script
+import button_script
 import zip_bundle
 
 # A zip goes first, as it can bring the files for all other modules. The
@@ -25,6 +26,7 @@ module_types = [
     robot_config.RobotConfig,
     machine_config.MachineConfig,
     ssh.SSHConfig,
+    button_script.ButtonScriptConfig,
     custom_script.ScriptConfig,
 ]
 modules = []

@@ -197,6 +197,12 @@ add_service mirte-shutdown.service
 add_service mirte-power-check.service
 # Shut down with a reason for the OLED (e.g. "Battery low"), kept in /run/mirte
 sudo ln -sf $MIRTE_SRC_DIR/mirte-install-scripts/mirte_poweroff.sh /usr/local/bin/mirte_poweroff
+# Show your own message on the whole OLED (e.g. from a button script)
+sudo ln -sf $MIRTE_SRC_DIR/mirte-install-scripts/mirte_oled_message.sh /usr/local/bin/mirte_oled_message
+# Teleop with a game controller: installed, but only switched on by e.g. the
+# button script pair_8bitdo.sh (systemctl enable --now mirte-teleop)
+sudo ln -sf $MIRTE_SRC_DIR/mirte-install-scripts/services/mirte-teleop.service /lib/systemd/system/
+sudo systemctl daemon-reload || /bin/true
 sudo ln -sf $MIRTE_SRC_DIR/mirte-install-scripts/services/mirte.tmpfiles.conf /etc/tmpfiles.d/mirte.conf
 sudo systemd-tmpfiles --create /etc/tmpfiles.d/mirte.conf
 
