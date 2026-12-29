@@ -180,6 +180,11 @@ fi
 
 # The service file starts mirte_ros, which reads the mirte_ros_type.sh file to determine which launch file to use.
 add_service mirte-ros.service
+# ROS runs as user mirte. Without this, Linux removes the shared memory of the
+# ROS nodes when the last login of mirte (e.g. SSH) closes, and everything that
+# subscribes after that gets no messages.
+sudo mkdir -p /etc/systemd/logind.conf.d
+printf '[Login]\nRemoveIPC=no\n' | sudo tee /etc/systemd/logind.conf.d/mirte.conf >/dev/null
 
 # Status screen on the OLED while ROS does not use the MCU (from early in the
 # boot).
