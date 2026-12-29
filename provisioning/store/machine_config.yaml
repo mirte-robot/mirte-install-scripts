@@ -51,6 +51,15 @@ ros:
   # (ROS_LOCALHOST_ONLY=0). Give each robot in the same network its own number.
   domain_id: 
 
+# MCU (Raspberry Pi Pico)
+mcu:
+  # true: when the Pico runs something else than the MIRTE firmware (Telemetrix)
+  # of this image, put that firmware on it at boot. This replaces what is on the
+  # Pico: use false to keep your own firmware, or for another type of MCU.
+  # A new Pico on a MIRTE Pioneer has to be connected once with a USB cable to
+  # the Orange Pi. See logs/provisioning.log for the result.
+  update_firmware: true
+
 # Your own shell script, run as root after all settings above (see scripts/example.sh).
 # Its output is written to logs/<script name>.log on this partition.
 script:

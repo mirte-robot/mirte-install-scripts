@@ -17,6 +17,7 @@ import ssh
 import mounter
 import custom_script
 import button_script
+import mcu_update
 import zip_bundle
 
 # A zip goes first, as it can bring the files for all other modules. The
@@ -27,6 +28,7 @@ module_types = [
     machine_config.MachineConfig,
     ssh.SSHConfig,
     button_script.ButtonScriptConfig,
+    mcu_update.McuUpdate,
     custom_script.ScriptConfig,
 ]
 modules = []

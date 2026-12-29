@@ -1,0 +1,23 @@
+[Unit]
+Description=Check whether the MCU runs the firmware of this MIRTE image
+# Only looks (see mcu_firmware.py) and writes the result to
+# /run/mirte/mcu_firmware. The update itself is done by mirte-provisioning
+# (provisioning/mcu_update.py), as it can be switched off in
+# machine_config.yaml.
+#
+# Early in the boot, before the OLED status daemon and ROS use the port of the
+# MCU.
+DefaultDependencies=no
+After=local-fs.target systemd-udevd.service systemd-tmpfiles-setup.service
+Conflicts=shutdown.target
+Before=shutdown.target
+Before=mirte-oled-status.service mirte-ros.service
+
+[Service]
+Type=oneshot
+User=mirte
+ExecStart=/usr/bin/python3 /usr/local/src/mirte/mirte-install-scripts/mcu_firmware.py --save
+TimeoutStartSec=40
+
+[Install]
+WantedBy=multi-user.target

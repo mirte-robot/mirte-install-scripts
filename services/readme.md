@@ -5,6 +5,9 @@ List of services:
   - start wifi hotspot at boot
 - mirte-jupyter:
   - starts jupyter, not on by default
+- mirte-mcu-check
+  - runs early in the boot: does the MCU run the firmware of this image? (mcu_firmware.py)
+  - only looks, mirte-provisioning does the update (provisioning/mcu_update.py)
 - mirte-ros
   - starts ROS using mirte_ros.sh
     - this tries to guess the IP of the robot by using hostname -I and uses this as ROS_IP

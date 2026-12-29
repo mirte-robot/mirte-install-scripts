@@ -6,6 +6,7 @@ if [ -z "$COMMAND" ]; then
 	echo "Usage: $0 build_[mcu] | upload_[mcu]"
 	echo "Example: $0 build_nano"
 	echo "MCU types: nano, nano_old, pico, stm32"
+	echo "upload_pico tries USB, then UART. Only one: upload_pico_usb [port] | upload_pico_uart [port]"
 	exit 1
 fi
 
@@ -81,8 +82,38 @@ firmware_answers() {
 	return 1
 }
 
+# Upload over the USB port of the Pico. With a port: first restart the software
+# on that port into the USB bootloader (BOOTSEL), see pico_bootsel.py. picotool
+# can do that itself for our firmware, but not for e.g. MicroPython.
+upload_pico_usb() {
+	if [ -n "$1" ]; then
+		echo "Restarting the Pico on $1 into its USB bootloader"
+		python3 $MIRTE_SRC_DIR/mirte-install-scripts/pico_bootsel.py "$1" || true
+		sleep 3
+	fi
+	# This will always upload telemetrix4rpipico.uf2, so no need to pass a file
+	# Try a few times: when ROS or the OLED status daemon just stopped, the Pico
+	# restarts, and is gone from the USB for a moment.
+	local ERR=true try
+	for try in 1 2 3; do
+		sudo picotool load -f $PICO_BUILD_LOCATION.uf2 && ERR=false && break
+		echo "Upload over USB failed (try $try of 3)"
+		sleep 2
+	done
+	sleep 2
+	sudo picotool verify -f $PICO_BUILD_LOCATION.uf2 && ERR=false || ERR=true # if verifying is okay, then it's also good
+	sleep 2
+	# if lsusb has pico boot, then run reboot
+	if lsusb | grep -q "Raspberry Pi RP2 Boot"; then
+		sudo picotool reboot
+	fi
+	sleep 3 # the Pico restarts
+	! $ERR
+}
+
+# Upload through the MIRTE PCB, to the given port or else try all ports.
 upload_pico_uart() {
-	for port in /dev/serial/by-id/*; do # these are only the usb serial ports, not all the other uart ports.
+	for port in ${1:-/dev/serial/by-id/*}; do # these are only the usb serial ports, not all the other uart ports.
 		port=$(realpath $port)
 		# Reboot into the bootloader, only when the firmware runs: the bootloader
 		# itself would get out of step from these bytes (e.g. after a failed
@@ -134,18 +165,7 @@ elif [[ $COMMAND == upload* ]]; then
 		pio run -e nanoatmega328 -t upload
 	elif test "$1" == "upload_pico"; then
 		buildpico
-		# This will always upload telemetrix4rpipico.uf2, so no need to pass a file
-		ERR=false
-		sudo picotool load -f $PICO_BUILD_LOCATION.uf2 || ERR=true
-		sleep 2
-		sudo picotool verify -f $PICO_BUILD_LOCATION.uf2 && ERR=false || ERR=true # if verifying is okay, then it's also good
-		sleep 2
-		# if lsusb has pico boot, then run reboot
-		if lsusb | grep -q "Raspberry Pi RP2 Boot"; then
-			sudo picotool reboot
-		fi
-
-		if $ERR; then
+		if ! upload_pico_usb; then
 			echo "Failed to upload to Pico using picotool, trying using uart"
 			upload_pico_uart
 			FAILED=$?
@@ -156,6 +176,10 @@ elif [[ $COMMAND == upload* ]]; then
 				exit 1
 			fi
 		fi
+	elif test "$1" == "upload_pico_usb"; then
+		upload_pico_usb "$2" || exit 1
+	elif test "$1" == "upload_pico_uart"; then
+		upload_pico_uart "$2" || exit 1
 	else
 		echo "Unknown upload command $COMMAND"
 		exit 1

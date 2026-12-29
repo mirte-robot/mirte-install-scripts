@@ -93,3 +93,7 @@ cd $MIRTE_SRC_DIR/mirte-install-scripts/
 pio system prune -f
 # Add mirte to dialout
 sudo adduser mirte dialout
+
+# Check at boot whether the MCU runs the firmware of this image (provisioning
+# updates it when it does not)
+add_service mirte-mcu-check.service
