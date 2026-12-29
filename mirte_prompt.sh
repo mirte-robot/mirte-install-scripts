@@ -14,7 +14,7 @@ mirte_battery_prompt() {
 	[ -r "$file" ] || return
 	while IFS='=' read -r key value; do
 		case $key in
-		POWER_SUPPLY_CAPACITY) capacity=$value ;;
+		MIRTE_BATTERY_LEVEL) capacity=$value ;;
 		MIRTE_UPDATED) updated=$value ;;
 		MIRTE_WARNING_PERCENTAGE) warning=$value ;;
 		esac
