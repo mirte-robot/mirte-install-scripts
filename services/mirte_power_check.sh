@@ -16,7 +16,8 @@
 #      safety. Warns after 5 and 10 minutes.
 # And run your own button script (button_script in machine_config.yaml, see
 # mirte_button_script.sh) when the shutdown button is pressed BUTTON_PRESSES
-# times within BUTTON_PRESSES_WITHIN seconds.
+# times within BUTTON_PRESSES_WITHIN seconds. While it runs, the same presses
+# stop it.
 # The limits come from the power_watcher in the robot config (the yaml),
 # through POWER_FILE. The shutdown goes through mirte_poweroff, so the OLED
 # shows the reason; at a shutdown the power watcher lets the MCU switch the
@@ -83,15 +84,17 @@ shut_down() {
 	exit 0
 }
 
-# Run the button script as root, in its own unit, so this script goes on
-# (e.g. a shutdown while the script runs still works)
+# Run the button script, or stop it when it runs. It runs as root, in its own
+# unit, so this script goes on (e.g. a shutdown while the script runs still works)
 run_button_script() {
 	if [ ! -f "$BUTTON_SCRIPT_CONFIG" ]; then
 		echo "Button pressed $BUTTON_PRESSES times, but there is no button script (button_script in machine_config.yaml)"
 		return
 	fi
 	if systemctl is-active --quiet "$BUTTON_SCRIPT_UNIT"; then
-		echo "Button pressed $BUTTON_PRESSES times, but the button script still runs"
+		echo "Button pressed $BUTTON_PRESSES times: stopping the button script"
+		# Ignored when the script is done, and only its last message is shown
+		sudo systemctl kill --kill-who=main --signal=USR1 "$BUTTON_SCRIPT_UNIT"
 		return
 	fi
 	echo "Button pressed $BUTTON_PRESSES times: running the button script"
@@ -126,7 +129,8 @@ while true; do
 		wait_time=$left # exactly when the time is up (or when released)
 	fi
 
-	# 1b. The button pressed BUTTON_PRESSES times quickly: the button script.
+	# 1b. The button pressed BUTTON_PRESSES times quickly: run or stop the button
+	# script.
 	# MIRTE_BUTTON_PRESSES has the start of the last presses, oldest first.
 	IFS=, read -r -a presses <<<"$MIRTE_BUTTON_PRESSES"
 	if [ ${#presses[@]} -ge $BUTTON_PRESSES ]; then
