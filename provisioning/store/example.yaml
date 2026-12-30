@@ -13,7 +13,6 @@ remove_os_from_sd: false # only for emmc installs, remove os from sdcard
 
 cleanup_overlay: false
 
-disable_hotspot: true
 root_password_hash: # output of: openssl passwd -6
 remove_access_points: # list of regexes to match ssids to remove, needs to match completely(no ^ or $ needed), for example:
 #   - "Mirte-.*"
