@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 # Shows the battery percentage in front of the terminal prompt, e.g.
 #   70% mirte@Mirte-D581C8:~$
-# in red below the warning percentage. Sourced from ~/.bashrc (see
+# in red from the warning percentage down. Sourced from ~/.bashrc (see
 # install_ROS2.sh).
 #
 # The battery comes from /run/mirte/power, written by the power watcher (in
@@ -22,7 +22,7 @@ mirte_battery_prompt() {
 	[ -n "$capacity" ] && [ -n "$updated" ] || return
 	read -r up _ </proc/uptime
 	[ "${updated%.*}" -ge $((${up%.*} - 300)) ] || return # old data
-	if [ -n "$warning" ] && [ "$capacity" -lt "${warning%.*}" ]; then
+	if [ -n "$warning" ] && [ "$capacity" -le "${warning%.*}" ]; then
 		# red; \001 and \002 tell bash that the color codes take no space
 		printf '\001\033[1;31m\002%s%%\001\033[0m\002 ' "$capacity"
 	else

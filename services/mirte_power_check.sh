@@ -7,10 +7,10 @@
 #
 # Shut down when:
 #   1. the shutdown button is held for MIRTE_BUTTON_TIME seconds
-#   2. the battery is below MIRTE_SHUTDOWN_PERCENTAGE % for MIRTE_LOW_TIME
-#      seconds (a short dip, e.g. when the motors start, does not count)
-#   3. (only a warning, every 5 minutes) the battery is below
-#      MIRTE_WARNING_PERCENTAGE % for MIRTE_LOW_TIME seconds
+#   2. the battery is at MIRTE_SHUTDOWN_PERCENTAGE % (or lower) for
+#      MIRTE_LOW_TIME seconds (a short dip, e.g. when the motors start, does not count)
+#   3. (only a warning, every 5 minutes) the battery is at
+#      MIRTE_WARNING_PERCENTAGE % (or lower) for MIRTE_LOW_TIME seconds
 #   4. there is no measurement for 15 minutes: something is wrong (ROS and the
 #      OLED status daemon do not run, or wrong pins in the config), so for
 #      safety. Warns after 5 and 10 minutes.
@@ -18,6 +18,9 @@
 # mirte_button_script.sh) when the shutdown button is pressed BUTTON_PRESSES
 # times within BUTTON_PRESSES_WITHIN seconds. While it runs, the same presses
 # stop it.
+# The battery percentage is the battery level that the OLED and the terminal
+# show as well (MIRTE_BATTERY_LEVEL: a running average that only goes down, see
+# battery_level.hpp next to power_watcher.hpp).
 # The limits come from the power_watcher in the robot config (the yaml),
 # through POWER_FILE. The shutdown goes through mirte_poweroff, so the OLED
 # shows the reason; at a shutdown the power watcher lets the MCU switch the
@@ -49,14 +52,16 @@ less_than() { awk -v a="$1" -v b="$2" 'BEGIN { exit !(a < b) }'; }
 
 read_power_file() {
 	POWER_SUPPLY_CAPACITY=""
+	MIRTE_BATTERY_LEVEL=""
 	MIRTE_UPDATED=""
 	MIRTE_BUTTON_PRESSED_SINCE=""
 	MIRTE_BUTTON_PRESSES=""
+	battery_level=""
 	[ -f "$POWER_FILE" ] || return
 	# Read only the known keys (the file is not run as a script)
 	while IFS='=' read -r key value; do
 		case $key in
-		POWER_SUPPLY_CAPACITY | MIRTE_UPDATED | MIRTE_BUTTON_PRESSED_SINCE | \
+		POWER_SUPPLY_CAPACITY | MIRTE_BATTERY_LEVEL | MIRTE_UPDATED | MIRTE_BUTTON_PRESSED_SINCE | \
 			MIRTE_BUTTON_PRESSES | \
 			MIRTE_BUTTON_TIME | MIRTE_LOW_TIME | MIRTE_SHUTDOWN_PERCENTAGE | \
 			MIRTE_WARNING_PERCENTAGE)
@@ -64,6 +69,9 @@ read_power_file() {
 			;;
 		esac
 	done <"$POWER_FILE"
+	# An older mirte_telemetrix_cpp does not write the battery level: use the
+	# percentage of the voltage right now, so the robot still shuts down
+	battery_level=${MIRTE_BATTERY_LEVEL:-$POWER_SUPPLY_CAPACITY}
 }
 
 # A warning to everyone logged in (terminals), also in the log of the service
@@ -144,8 +152,8 @@ while true; do
 	fi
 
 	# 2. Battery low, for a while
-	if [ -n "$POWER_SUPPLY_CAPACITY" ] &&
-		less_than "$POWER_SUPPLY_CAPACITY" "${MIRTE_SHUTDOWN_PERCENTAGE:-5}"; then
+	if [ -n "$battery_level" ] &&
+		! less_than "${MIRTE_SHUTDOWN_PERCENTAGE:-5}" "$battery_level"; then
 		low_since=${low_since:-$time}
 		if ! less_than "$(calc "$time - $low_since")" "${MIRTE_LOW_TIME:-5}"; then
 			shut_down "Battery low"
@@ -155,12 +163,12 @@ while true; do
 	fi
 
 	# 3. Battery almost empty, for a while: warn, and again every 5 minutes
-	if [ -n "$POWER_SUPPLY_CAPACITY" ] &&
-		less_than "$POWER_SUPPLY_CAPACITY" "${MIRTE_WARNING_PERCENTAGE:-10}"; then
+	if [ -n "$battery_level" ] &&
+		! less_than "${MIRTE_WARNING_PERCENTAGE:-10}" "$battery_level"; then
 		warning_since=${warning_since:-$time}
 		if ! less_than "$(calc "$time - $warning_since")" "${MIRTE_LOW_TIME:-5}" &&
 			{ [ -z "$low_warned_at" ] || ! less_than "$(calc "$time - $low_warned_at")" $LOW_WARN_EVERY; }; then
-			warn "Battery low ($POWER_SUPPLY_CAPACITY%): charge the robot. Below ${MIRTE_SHUTDOWN_PERCENTAGE:-5}% it shuts down."
+			warn "Battery low ($battery_level%): charge the robot. At ${MIRTE_SHUTDOWN_PERCENTAGE:-5}% it shuts down."
 			low_warned_at=$time
 		fi
 	else
