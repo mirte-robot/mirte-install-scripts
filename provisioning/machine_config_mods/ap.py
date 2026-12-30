@@ -50,7 +50,7 @@ class machine_config_ap:
                 print(
                     f"Checking if connection {conn.name} matches deletion regex {deletion}"
                 )
-                if re.match(deletion, conn.name):
+                if re.fullmatch(deletion, conn.name):
                     print(f"Deleting connection {conn.name} matching {deletion}")
                     nmcli.connection.delete(conn.uuid)
                     break
